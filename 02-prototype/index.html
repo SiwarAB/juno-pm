@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RocketShip PM Ticket Triage & Slack Support Simulator</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons via CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Google Font: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(71, 85, 105, 0.6);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.8);
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col antialiased selection:bg-indigo-500/30">
+
+  <!-- TOP HEADER BAR -->
+  <header class="border-b border-slate-800 bg-slate-900/95 backdrop-blur px-4 py-3 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-30">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/20 shrink-0">
+        <i data-lucide="rocket" class="w-5 h-5 text-white"></i>
+      </div>
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="font-bold text-white text-sm sm:text-base tracking-tight">RocketShip</h1>
+          <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
+            <i data-lucide="globe" class="w-3 h-3"></i>
+            Public Link / Embed Ready (No Auth)
+          </span>
+        </div>
+        <p class="text-[11px] text-slate-400 hidden sm:block">
+          Enterprise Slack Support Triage &bull; PM Qualification, Docs Self-Serve &amp; Dev Handoff
+        </p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2.5 flex-wrap">
+      <!-- Active Ticket Status Pill -->
+      <div id="header-status-pill" class="text-xs font-semibold px-3 py-1.5 rounded-full border flex items-center gap-1.5 bg-amber-500/10 text-amber-300 border-amber-500/30">
+        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+        <span id="header-status-text">Qualifying (User)</span>
+      </div>
+
+      <button onclick="resetDemo()" class="text-xs px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 flex items-center gap-1.5 transition" title="Reset all scenarios">
+        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+        <span class="hidden md:inline">Reset Demo</span>
+      </button>
+
+      <button onclick="openNewTicketModal()" class="text-xs px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold flex items-center gap-1.5 shadow-md shadow-indigo-600/20 transition">
+        <i data-lucide="plus" class="w-4 h-4"></i>
+        <span>+ New Slack Ticket</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN 3-COLUMN WORKSPACE -->
+  <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
+
+    <!-- LEFT SIDEBAR: SLACK QUEUE & ROCKETSHIP KNOWLEDGE BASE -->
+    <aside class="lg:col-span-3 border-b lg:border-b-0 lg:border-r border-slate-800 bg-slate-900/60 flex flex-col lg:h-[calc(100vh-61px)] overflow-hidden">
+      <!-- Sidebar Tabs -->
+      <div class="grid grid-cols-2 border-b border-slate-800 bg-slate-900 shrink-0">
+        <button id="tab-btn-queue" onclick="switchLeftTab('queue')" class="py-2.5 px-3 text-xs font-semibold border-b-2 border-indigo-500 text-white flex items-center justify-center gap-1.5 transition">
+          <i data-lucide="hash" class="w-3.5 h-3.5 text-indigo-400"></i>
+          <span>Queue (<span id="queue-count">3</span>)</span>
+        </button>
+        <button id="tab-btn-docs" onclick="switchLeftTab('docs')" class="py-2.5 px-3 text-xs font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center justify-center gap-1.5 transition">
+          <i data-lucide="book-open" class="w-3.5 h-3.5 text-emerald-400"></i>
+          <span>RocketShip Docs</span>
+        </button>
+      </div>
+
+      <!-- Queue List View -->
+      <div id="left-panel-queue" class="flex-1 overflow-y-auto p-3 space-y-2.5">
+        <div class="flex items-center justify-between px-1">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">#enterprise-support</span>
+          <span class="text-[10px] text-slate-500">Select ticket</span>
+        </div>
+        <div id="ticket-list-container" class="space-y-2">
+          <!-- Rendered via JS -->
+        </div>
+      </div>
+
+      <!-- Built-in Knowledge Base View -->
+      <div id="left-panel-docs" class="hidden flex-1 overflow-y-auto p-3 space-y-3">
+        <div class="bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-2.5 text-[11px] text-emerald-200 leading-relaxed">
+          <strong>PM Self-Serve Playbook:</strong> Check these docs first before escalating to Engineering. Click <em>"Insert Fix into Reply"</em> on any doc to apply it directly.
+        </div>
+        <div id="docs-list-container" class="space-y-2.5">
+          <!-- Rendered via JS -->
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTER PANEL: INTERACTIVE SLACK THREAD & SMART PM COPILOT -->
+    <main class="lg:col-span-5 border-b lg:border-b-0 lg:border-r border-slate-800 flex flex-col bg-slate-950 min-h-[540px] lg:h-[calc(100vh-61px)]">
+      <!-- Slack Channel Subheader -->
+      <div class="px-4 py-3 border-b border-slate-800 bg-slate-900/80 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-indigo-400 shrink-0">
+            <i data-lucide="hash" class="w-4 h-4"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="text-sm font-bold text-white">enterprise-support</span>
+              <span id="thread-ticket-id" class="text-xs font-mono font-semibold text-indigo-400">RS-1042</span>
+            </div>
+            <p id="thread-customer-meta" class="text-[11px] text-slate-400 truncate">
+              Maya Lin (Staff Data Engineer @ Vanguard Logistics)
+            </p>
+          </div>
+        </div>
+
+        <!-- Strict Max 5 Exchanges Counter -->
+        <div id="exchange-counter-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full border bg-slate-800 text-slate-200 border-slate-700 flex items-center gap-1.5 shrink-0">
+          <i data-lucide="message-square" class="w-3.5 h-3.5 text-indigo-400"></i>
+          <span>Exchanges: <strong id="exchange-count-text">1 / 5</strong></span>
+        </div>
+      </div>
+
+      <!-- Slack Thread Message Stream -->
+      <div id="slack-messages-container" class="flex-1 overflow-y-auto p-4 space-y-4">
+        <!-- Messages injected via JS -->
+      </div>
+
+      <!-- Interactive Simulation & PM Reply Composer -->
+      <div class="p-3.5 border-t border-slate-800 bg-slate-900/90 space-y-3 shrink-0">
+        <!-- Quick Customer Simulation Buttons -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1">
+              <i data-lucide="users" class="w-3 h-3 text-sky-400"></i>
+              Simulate Incoming Customer Message:
+            </span>
+          </div>
+          <div id="customer-sim-buttons" class="flex flex-wrap gap-1.5">
+            <!-- Contextual customer test chips injected via JS -->
+          </div>
+        </div>
+
+        <!-- PM Copilot Draft & Send Area -->
+        <div class="bg-slate-950 border border-slate-700/90 rounded-xl p-2.5 focus-within:border-indigo-500 transition">
+          <div class="flex items-center justify-between gap-2 mb-1.5 pb-1.5 border-b border-slate-800/80">
+            <span class="text-[11px] font-semibold text-indigo-300 flex items-center gap-1.5">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-indigo-400"></i>
+              PM Reply Composer (Alex &bull; RocketShip PM)
+            </span>
+            <button type="button" onclick="generateSmartPMReply()" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/40 flex items-center gap-1 transition">
+              <i data-lucide="wand-2" class="w-3 h-3"></i>
+              <span>Generate PM Reply</span>
+            </button>
+          </div>
+          <textarea id="pm-reply-input" rows="2" placeholder="Write a concise, non-boring PM response (or click 'Generate PM Reply')..." class="w-full bg-transparent text-xs sm:text-sm text-slate-100 placeholder-slate-500 focus:outline-none resize-none leading-relaxed"></textarea>
+          <div class="flex items-center justify-between pt-1.5">
+            <span id="composer-hint" class="text-[10px] text-slate-500">
+              Keep it crisp &bull; Max 5 PM exchanges before Dev handoff
+            </span>
+            <button type="button" onclick="sendPMMessage()" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition">
+              <i data-lucide="send" class="w-3.5 h-3.5"></i>
+              <span>Send PM Reply</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- RIGHT PANEL: ASSIGNABLE TICKET OUTPUT & LIFECYCLE SIMULATOR -->
+    <section class="lg:col-span-4 bg-slate-900/50 flex flex-col lg:h-[calc(100vh-61px)] overflow-y-auto p-4 space-y-4">
+
+      <!-- Lifecycle Simulation Controls -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+            <i data-lucide="git-branch" class="w-3.5 h-3.5 text-indigo-400"></i>
+            Lifecycle Simulation Controls
+          </h2>
+          <span class="text-[10px] text-slate-500">Test workflow states</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button onclick="triggerLifecycleAction('assign_dev')" class="text-left text-[11px] font-medium px-2.5 py-2 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-200 border border-indigo-500/30 flex items-center gap-1.5 transition">
+            <i data-lucide="terminal" class="w-3.5 h-3.5 text-indigo-400 shrink-0"></i>
+            <span>Assign to Dev Team</span>
+          </button>
+
+          <button onclick="triggerLifecycleAction('dev_fix_done')" class="text-left text-[11px] font-medium px-2.5 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 border border-sky-500/30 flex items-center gap-1.5 transition">
+            <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-sky-400 shrink-0"></i>
+            <span>Simulate Dev Fix &rarr; PM</span>
+          </button>
+
+          <button onclick="triggerLifecycleAction('send_reminder')" class="text-left text-[11px] font-medium px-2.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-500/30 flex items-center gap-1.5 transition">
+            <i data-lucide="bell-ring" class="w-3.5 h-3.5 text-amber-400 shrink-0"></i>
+            <span>Send Validation Reminder</span>
+          </button>
+
+          <button onclick="triggerLifecycleAction('timeout_7d')" class="text-left text-[11px] font-medium px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 flex items-center gap-1.5 transition">
+            <i data-lucide="clock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+            <span>Simulate +7 Days No Reply</span>
+          </button>
+
+          <button onclick="triggerLifecycleAction('reassign_dev')" class="text-left text-[11px] font-medium px-2.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border border-rose-500/30 flex items-center gap-1.5 transition">
+            <i data-lucide="rotate-cw" class="w-3.5 h-3.5 text-rose-400 shrink-0"></i>
+            <span>Reassign Back to Dev</span>
+          </button>
+
+          <button onclick="triggerLifecycleAction('close_resolved')" class="text-left text-[11px] font-medium px-2.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 border border-emerald-500/30 flex items-center gap-1.5 transition">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
+            <span>Close as Resolved</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Assignable Ticket Output Card -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden flex flex-col flex-1">
+        <div class="px-4 py-3 bg-slate-800/70 border-b border-slate-800 flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-xs font-bold text-white flex items-center gap-1.5">
+              <i data-lucide="clipboard-check" class="w-4 h-4 text-emerald-400"></i>
+              Assignable Ticket Output
+            </h3>
+            <p class="text-[10px] text-slate-400">Structured handoff text ready to assign in Jira / Linear / Slack</p>
+          </div>
+          <button id="copy-ticket-btn" onclick="copyAssignableText()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition shrink-0">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            <span id="copy-btn-label">Copy Assignable Text</span>
+          </button>
+        </div>
+
+        <!-- Structured Metadata Pills -->
+        <div class="p-3.5 border-b border-slate-800/80 grid grid-cols-2 gap-2 text-xs bg-slate-900/40">
+          <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-2.5">
+            <span class="text-[10px] text-slate-500 block">Assignee</span>
+            <span id="card-assignee" class="font-semibold text-indigo-300 text-xs truncate block mt-0.5">Alex (PM Triage)</span>
+          </div>
+          <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-2.5">
+            <span class="text-[10px] text-slate-500 block">Priority</span>
+            <span id="card-priority" class="font-semibold text-amber-300 text-xs block mt-0.5">P2 - High</span>
+          </div>
+        </div>
+
+        <!-- Copyable Plaintext Block -->
+        <div class="p-3.5 flex-1 flex flex-col">
+          <pre id="assignable-text-output" class="flex-1 bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-[11px] font-mono text-slate-300 whitespace-pre-wrap leading-relaxed overflow-x-auto select-all"></pre>
+        </div>
+      </div>
+
+    </section>
+  </div>
+
+  <!-- NEW SLACK TICKET MODAL -->
+  <div id="new-ticket-modal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="w-7 h-7 rounded-lg bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
+            <i data-lucide="hash" class="w-4 h-4"></i>
+          </div>
+          <h2 class="text-sm font-bold text-white">Post New Ticket to #enterprise-support</h2>
+        </div>
+        <button onclick="closeNewTicketModal()" class="text-slate-400 hover:text-white p-1">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form onsubmit="submitNewTicket(event)" class="space-y-3">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-medium text-slate-400 mb-1">Customer Name</label>
+            <input id="new-customer-name" type="text" value="Elena Rostova" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-400 mb-1">Enterprise Org</label>
+            <input id="new-customer-org" type="text" value="Stratos AI" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-medium text-slate-400 mb-1">Priority</label>
+          <select id="new-ticket-priority" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none">
+            <option value="P1 - Urgent">P1 - Urgent (Production Blocker)</option>
+            <option value="P2 - High" selected>P2 - High (Degraded Pipeline)</option>
+            <option value="P3 - Normal">P3 - Normal (Question / Minor Bug)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-medium text-slate-400 mb-1">Issue Title</label>
+          <input id="new-ticket-title" type="text" placeholder="e.g. Okta SAML SSO login returning invalid attribute error" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-medium text-slate-400 mb-1">Initial Slack Message</label>
+          <textarea id="new-ticket-message" rows="3" placeholder="Paste the customer's Slack message here..." required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeNewTicketModal()" class="px-3.5 py-2 rounded-xl text-xs text-slate-300 hover:bg-slate-800 transition">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">Post Ticket</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast-banner" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 border border-indigo-500/50 text-white px-4 py-2.5 rounded-xl shadow-2xl text-xs font-medium flex items-center gap-2">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toast-message">Action completed</span>
+  </div>
+
+  <script>
+    // --- ROCKETSHIP KNOWLEDGE BASE (BUILT-IN DOCS) ---
+    const ROCKETSHIP_DOCS = [
+      {
+        id: 'doc-snowflake-rbac',
+        title: 'Snowflake Connector: 403 Permission Denied on Prod Warehouse',
+        category: 'Connectors & RBAC',
+        keywords: ['snowflake', '403', 'permission', 'denied', 'warehouse', 'role', 'grant'],
+        summary: 'Incremental & production syncs require USAGE on warehouse/schema plus CREATE STAGE and SELECT ON FUTURE TABLES.',
+        snippet: `Fix from RocketShip Docs (Connectors > Snowflake RBAC):
+1. GRANT USAGE ON WAREHOUSE <PROD_WH> TO ROLE ROCKETSHIP_ROLE;
+2. GRANT USAGE, CREATE STAGE ON SCHEMA <DB>.<SCHEMA> TO ROLE ROCKETSHIP_ROLE;
+3. GRANT SELECT ON FUTURE TABLES IN SCHEMA <DB>.<SCHEMA> TO ROLE ROCKETSHIP_ROLE;
+(403 errors occur when USAGE on the prod warehouse or FUTURE TABLES grants are missing.)`,
+        pmTemplate: `Hey! Good news—this 403 error is covered in our Snowflake RBAC docs. Even if table SELECT is granted, RocketShip needs \`USAGE\` on the prod warehouse plus \`CREATE STAGE\` and \`SELECT ON FUTURE TABLES\` on the target schema:\n\n• \`GRANT USAGE ON WAREHOUSE <PROD_WH> TO ROLE ROCKETSHIP_ROLE;\`\n• \`GRANT USAGE, CREATE STAGE ON SCHEMA <DB>.<SCHEMA> TO ROLE ROCKETSHIP_ROLE;\`\n• \`GRANT SELECT ON FUTURE TABLES IN SCHEMA <DB>.<SCHEMA> TO ROLE ROCKETSHIP_ROLE;\`\n\nCould you apply those and let me know if the sync turns green?`
+      },
+      {
+        id: 'doc-dbt-lineage',
+        title: 'dbt Lineage Graph Performance & Browser Rendering Limits',
+        category: 'Lineage & UI',
+        keywords: ['dbt', 'lineage', 'graph', 'freeze', 'crash', 'dag', 'browser', 'tab'],
+        summary: 'DAGs with >1,000 nodes with Column-Level Lineage enabled can exhaust WebGL memory in Chromium browsers.',
+        snippet: `RocketShip Docs (Lineage > Large DAGs):
+- Default full-graph WebGL renderer supports up to ~1,000 active nodes.
+- Workaround: Append ?depth=2 or toggle "Model-Level Only" in View Settings.
+- If browser tab still crashes on <1,000 nodes, escalate to Core UI Dev Team with node count + browser version.`,
+        pmTemplate: `Ouch—sorry about the tab crash! Let's get engineering on this right away without making you jump through hoops. Two quick questions so they can reproduce it immediately:\n1. Roughly how many models/nodes are in that dbt DAG?\n2. Which browser are you using (and does switching from Column-Level to Model-Level lineage stop the freeze)?`
+      },
+      {
+        id: 'doc-bigquery-dedup',
+        title: 'BigQuery Incremental Sync & Schema Evolution Merge Keys',
+        category: 'Ingestion & Warehouses',
+        keywords: ['bigquery', 'duplicate', 'duplicating', 'incremental', 'schema', 'merge'],
+        summary: 'Adding nullable columns requires a primary merge key (`unique_key`) configured in RocketShip table settings.',
+        snippet: `RocketShip Docs (BigQuery > Incremental Merge):
+- When schema evolution adds new columns, RocketShip falls back to APPEND mode if \`unique_key\` is unset.
+- Note: Bug RS-1039 patched merge key persistence after DDL column additions in v2.18.4.`,
+        pmTemplate: `Hey! Quick check—we just rolled out a patch for BigQuery incremental merge keys after schema changes. Can you trigger an incremental run on that table now and confirm no duplicate rows appear?`
+      },
+      {
+        id: 'doc-sso-okta',
+        title: 'Okta / Entra ID SAML SSO Attribute Mapping',
+        category: 'Security & Auth',
+        keywords: ['sso', 'okta', 'saml', 'login', 'attribute', 'auth', 'entra'],
+        summary: 'Requires SAML attribute `rs_role` mapped to `rs_admin`, `rs_engineer`, or `rs_viewer`.',
+        snippet: `RocketShip Docs (Security > SAML SSO):
+- Ensure IdP sends attribute \`rs_role\` (case-sensitive).
+- Valid values: \`rs_admin\`, \`rs_engineer\`, \`rs_viewer\`.`,
+        pmTemplate: `Hi! Usually an SSO attribute error means the IdP assertion is missing the \`rs_role\` attribute (must be one of \`rs_admin\`, \`rs_engineer\`, or \`rs_viewer\`). Can you check your SAML assertion mapping in Okta/Entra and let me know what attribute name is being sent?`
+      }
+    ];
+
+    // --- INITIAL PRE-LOADED TICKETS COVERING FULL LIFECYCLE ---
+    function getInitialTickets() {
+      return [
+        {
+          id: 'RS-1042',
+          customerName: 'Maya Lin',
+          customerRole: 'Staff Data Engineer',
+          customerOrg: 'Vanguard Logistics',
+          avatar: 'ML',
+          title: 'Snowflake connector failing with 403 Permission Denied on prod warehouse',
+          status: 'Qualifying (User)',
+          assignee: 'Alex (PM Triage)',
+          priority: 'P2 - High',
+          exchanges: 1,
+          maxExchanges: 5,
+          docCheck: 'Matched: Snowflake Connector: 403 Permission Denied on Prod Warehouse',
+          summary: 'Customer hits 403 Permission Denied when running Snowflake connector against production warehouse.',
+          reproSteps: '1. Configure Snowflake connector on PROD_WH\n2. Trigger sync -> fails immediately with HTTP 403 Permission Denied.',
+          nextAction: 'Shared Snowflake RBAC doc grants with user; awaiting confirmation if sync succeeds.',
+          simulatedCustomerReplies: [
+            {
+              label: 'Simulate Customer: Applied grants, fixed!',
+              text: 'Just ran GRANT USAGE on PROD_WH + FUTURE TABLES and re-ran the sync—it succeeded with zero errors! Thanks for the fast doc link!'
+            },
+            {
+              label: 'Simulate Customer: Still 403 after grants',
+              text: 'We already granted USAGE on PROD_WH, CREATE STAGE, and SELECT ON FUTURE TABLES, and it is still throwing 403 on incremental merge.'
+            }
+          ],
+          messages: [
+            {
+              sender: 'customer',
+              author: 'Maya Lin (Vanguard Logistics)',
+              time: '10:14 AM',
+              text: 'Hey team! Our Snowflake connector started failing with `403 Permission Denied` on our prod warehouse (`PROD_WH`). We already granted `SELECT` on all tables—what else does RocketShip need?'
+            },
+            {
+              sender: 'pm',
+              author: 'Alex (RocketShip PM)',
+              time: '10:15 AM',
+              text: 'Hey Maya! Good news—this 403 error is covered in our Snowflake RBAC docs. Even with table `SELECT`, RocketShip needs `USAGE` on `PROD_WH` plus `CREATE STAGE` and `SELECT ON FUTURE TABLES` on the schema:\n\n• `GRANT USAGE ON WAREHOUSE PROD_WH TO ROLE ROCKETSHIP_ROLE;`\n• `GRANT USAGE, CREATE STAGE ON SCHEMA <DB>.<SCHEMA> TO ROLE ROCKETSHIP_ROLE;`\n• `GRANT SELECT ON FUTURE TABLES IN SCHEMA <DB>.<SCHEMA> TO ROLE ROCKETSHIP_ROLE;`\n\nCould you apply those and let me know if the sync turns green?'
+            }
+          ]
+        },
+        {
+          id: 'RS-1043',
+          customerName: 'Devon Brooks',
+          customerRole: 'Head of Data Platform',
+          customerOrg: 'FinPulse AI',
+          avatar: 'DB',
+          title: 'dbt lineage graph freezes and crashes browser tab on large DAGs',
+          status: 'Qualifying (User)',
+          assignee: 'Alex (PM Triage)',
+          priority: 'P1 - Urgent',
+          exchanges: 1,
+          maxExchanges: 5,
+          docCheck: 'Checked: dbt Lineage Graph Performance Limits (Needs DAG size & browser info)',
+          summary: 'Opening the dbt lineage graph on production workspace freezes and crashes the browser tab.',
+          reproSteps: '1. Open workspace `finpulse-prod`\n2. Navigate to dbt Lineage Graph\n3. Browser tab freezes for 20s and crashes.',
+          nextAction: 'Qualify node count & browser version (max 5 exchanges), then assign to Core UI Dev Team.',
+          simulatedCustomerReplies: [
+            {
+              label: 'Simulate Customer: Here are the details',
+              text: 'It has ~1,450 models on Chrome 131 (macOS). Even when switching to Model-Level view, the WebGL canvas locks up the tab.'
+            },
+            {
+              label: 'Simulate Customer: Not sure, escalate please',
+              text: 'Not sure on exact node count—happens for our whole team on Chrome and Safari. Can engineering inspect workspace `finpulse-prod`?'
+            }
+          ],
+          messages: [
+            {
+              sender: 'customer',
+              author: 'Devon Brooks (FinPulse AI)',
+              time: '09:48 AM',
+              text: 'Whenever anyone on our team opens the dbt lineage graph in `finpulse-prod`, the whole browser tab freezes and crashes.'
+            },
+            {
+              sender: 'pm',
+              author: 'Alex (RocketShip PM)',
+              time: '09:50 AM',
+              text: 'Sorry about that crash, Devon—let’s get this straight to engineering without wasting your time. Two quick things so they can reproduce it right away:\n1. Roughly how many models/nodes are in that dbt DAG?\n2. Which browser are you using (and does switching to Model-Level lineage avoid the freeze)?'
+            }
+          ]
+        },
+        {
+          id: 'RS-1039',
+          customerName: 'Soren Lindqvist',
+          customerRole: 'Lead Analytics Engineer',
+          customerOrg: 'NordicPay',
+          avatar: 'SL',
+          title: 'BigQuery incremental sync duplicating rows after schema change',
+          status: 'Awaiting User Validation',
+          assignee: 'Alex (PM Validation)',
+          priority: 'P2 - High',
+          exchanges: 2,
+          maxExchanges: 5,
+          docCheck: 'Checked: BigQuery Incremental Sync & Schema Evolution Merge Keys (Bug fixed in v2.18.4)',
+          summary: 'BigQuery incremental sync created duplicate rows after adding nullable columns due to dropped unique_key.',
+          reproSteps: '1. Add nullable column `promo_code` to BigQuery source table\n2. Run RocketShip incremental sync\n3. Duplicate rows inserted instead of MERGE.',
+          nextAction: 'Follow up with Soren until validated; close on confirmation or reassign to Dev if still broken.',
+          simulatedCustomerReplies: [
+            {
+              label: 'Simulate Customer: Fixed, thanks!',
+              text: 'Just tested a schema change + incremental sync on staging and prod—zero duplicate rows now! Good to close, thanks!'
+            },
+            {
+              label: 'Simulate Customer: Still broken',
+              text: 'We just ran the sync after adding a nested RECORD column and it is still duplicating rows on `payments_events`.'
+            }
+          ],
+          messages: [
+            {
+              sender: 'customer',
+              author: 'Soren Lindqvist (NordicPay)',
+              time: '2 days ago',
+              text: 'Heads up: after adding a new nullable column to our BigQuery `payments_events` table, RocketShip incremental sync started duplicating rows.'
+            },
+            {
+              sender: 'pm',
+              author: 'Alex (RocketShip PM)',
+              time: '2 days ago',
+              text: 'Great catch Soren—that looks like `unique_key` merge metadata getting dropped on DDL changes. I have assigned `RS-1039` to our Ingestion Dev Team with your table details.'
+            },
+            {
+              sender: 'system',
+              author: 'RocketShip Workflow Bot',
+              time: '1 hour ago',
+              text: 'Dev Team (@priya-eng) deployed fix v2.18.4 and reassigned RS-1039 back to Alex (PM) for customer validation.'
+            },
+            {
+              sender: 'pm',
+              author: 'Alex (RocketShip PM)',
+              time: '1 hour ago',
+              text: 'Hey @Soren! Engineering just shipped a fix for BigQuery schema evolution merge keys. Could you run a quick sync and confirm no duplicate rows are appearing so we can close this out?'
+            }
+          ]
+        }
+      ];
+    }
+
+    // --- APPLICATION STATE ---
+    let tickets = getInitialTickets();
+    let selectedTicketId = tickets[0].id;
+
+    // --- HELPER: STATUS STYLING ---
+    function getStatusBadgeClasses(status) {
+      if (status.includes('Qualifying')) {
+        return { pill: 'bg-amber-500/15 text-amber-300 border-amber-500/30', dot: 'bg-amber-400' };
+      }
+      if (status.includes('Assigned to Dev')) {
+        return { pill: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30', dot: 'bg-indigo-400' };
+      }
+      if (status.includes('Awaiting User Validation')) {
+        return { pill: 'bg-sky-500/15 text-sky-300 border-sky-500/30', dot: 'bg-sky-400' };
+      }
+      if (status.includes('Closed (Resolved)') || status.includes('Resolved')) {
+        return { pill: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30', dot: 'bg-emerald-400' };
+      }
+      return { pill: 'bg-slate-700/40 text-slate-300 border-slate-600', dot: 'bg-slate-400' };
+    }
+
+    function getActiveTicket() {
+      return tickets.find(t => t.id === selectedTicketId) || tickets[0];
+    }
+
+    function showToast(msg) {
+      const banner = document.getElementById('toast-banner');
+      document.getElementById('toast-message').textContent = msg;
+      banner.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => banner.classList.add('hidden'), 2600);
+    }
+
+    // --- RENDER LEFT QUEUE & DOCS ---
+    function renderQueue() {
+      const container = document.getElementById('ticket-list-container');
+      document.getElementById('queue-count').textContent = tickets.length;
+      container.innerHTML = '';
+
+      tickets.forEach(ticket => {
+        const isSelected = ticket.id === selectedTicketId;
+        const badge = getStatusBadgeClasses(ticket.status);
+
+        const btn = document.createElement('button');
+        btn.onclick = () => {
+          selectedTicketId = ticket.id;
+          renderAll();
+        };
+        btn.className = `w-full text-left p-3 rounded-xl border transition-all ${
+          isSelected
+            ? 'bg-slate-800/95 border-indigo-500/70 shadow-md shadow-indigo-950/30'
+            : 'bg-slate-900/70 border-slate-800 hover:bg-slate-800/50 hover:border-slate-700'
+        }`;
+
+        btn.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span class="text-[11px] font-mono font-bold text-indigo-400">${ticket.id}</span>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border flex items-center gap-1 ${badge.pill}">
+              <span class="w-1.5 h-1.5 rounded-full ${badge.dot}"></span>
+              ${ticket.status}
+            </span>
+          </div>
+          <p class="text-xs font-semibold text-slate-100 line-clamp-2 mb-2 leading-snug">${ticket.title}</p>
+          <div class="flex items-center justify-between text-[11px] text-slate-400">
+            <span class="truncate max-w-[145px]">${ticket.customerOrg}</span>
+            <span class="${ticket.exchanges >= ticket.maxExchanges ? 'text-rose-400 font-semibold' : ''}">
+              ${ticket.exchanges}/${ticket.maxExchanges} turns
+            </span>
+          </div>
+        `;
+        container.appendChild(btn);
+      });
+    }
+
+    function renderDocs() {
+      const container = document.getElementById('docs-list-container');
+      container.innerHTML = '';
+
+      ROCKETSHIP_DOCS.forEach(doc => {
+        const card = document.createElement('div');
+        card.className = 'bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-2';
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+              ${doc.category}
+            </span>
+          </div>
+          <h4 class="text-xs font-bold text-white leading-snug">${doc.title}</h4>
+          <p class="text-[11px] text-slate-400 leading-relaxed">${doc.summary}</p>
+          <pre class="text-[10px] font-mono text-slate-300 bg-slate-950 p-2 rounded-lg border border-slate-800 whitespace-pre-wrap leading-relaxed">${doc.snippet}</pre>
+          <button onclick="insertDocReply('${doc.id}')" class="w-full py-1.5 px-2.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 text-[11px] font-semibold flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="corner-down-left" class="w-3 h-3"></i>
+            <span>Insert Doc Fix into PM Reply</span>
+          </button>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function switchLeftTab(tab) {
+      const qBtn = document.getElementById('tab-btn-queue');
+      const dBtn = document.getElementById('tab-btn-docs');
+      const qPanel = document.getElementById('left-panel-queue');
+      const dPanel = document.getElementById('left-panel-docs');
+
+      if (tab === 'queue') {
+        qBtn.className = 'py-2.5 px-3 text-xs font-semibold border-b-2 border-indigo-500 text-white flex items-center justify-center gap-1.5 transition';
+        dBtn.className = 'py-2.5 px-3 text-xs font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center justify-center gap-1.5 transition';
+        qPanel.classList.remove('hidden');
+        dPanel.classList.add('hidden');
+      } else {
+        dBtn.className = 'py-2.5 px-3 text-xs font-semibold border-b-2 border-emerald-500 text-white flex items-center justify-center gap-1.5 transition';
+        qBtn.className = 'py-2.5 px-3 text-xs font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center justify-center gap-1.5 transition';
+        dPanel.classList.remove('hidden');
+        qPanel.classList.add('hidden');
+      }
+      lucide.createIcons();
+    }
+
+    function insertDocReply(docId) {
+      const doc = ROCKETSHIP_DOCS.find(d => d.id === docId);
+      const ticket = getActiveTicket();
+      if (!doc || !ticket) return;
+      ticket.docCheck = `Matched: ${doc.title}`;
+      document.getElementById('pm-reply-input').value = doc.pmTemplate;
+      renderRightPanel();
+      showToast('Inserted doc solution into PM composer');
+    }
+
+    // --- RENDER CENTER SLACK THREAD ---
+    function renderSlackThread() {
+      const ticket = getActiveTicket();
+      document.getElementById('thread-ticket-id').textContent = ticket.id;
+      document.getElementById('thread-customer-meta').textContent = `${ticket.customerName} (${ticket.customerRole} @ ${ticket.customerOrg})`;
+      document.getElementById('exchange-count-text').textContent = `${ticket.exchanges} / ${ticket.maxExchanges}`;
+
+      // Header status pill
+      const badge = getStatusBadgeClasses(ticket.status);
+      const headerPill = document.getElementById('header-status-pill');
+      headerPill.className = `text-xs font-semibold px-3 py-1.5 rounded-full border flex items-center gap-1.5 ${badge.pill}`;
+      headerPill.innerHTML = `<span class="w-2 h-2 rounded-full ${badge.dot}"></span><span>${ticket.status}</span>`;
+
+      // Exchange badge highlight if at limit
+      const exBadge = document.getElementById('exchange-counter-badge');
+      if (ticket.exchanges >= ticket.maxExchanges) {
+        exBadge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full border bg-rose-500/15 text-rose-300 border-rose-500/30 flex items-center gap-1.5 shrink-0';
+      } else {
+        exBadge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full border bg-slate-800 text-slate-200 border-slate-700 flex items-center gap-1.5 shrink-0';
+      }
+
+      // Render Messages
+      const msgContainer = document.getElementById('slack-messages-container');
+      msgContainer.innerHTML = '';
+
+      ticket.messages.forEach(msg => {
+        if (msg.sender === 'system') {
+          const sysDiv = document.createElement('div');
+          sysDiv.className = 'bg-slate-900/95 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-slate-300 flex items-start gap-2.5';
+          sysDiv.innerHTML = `
+            <i data-lucide="cpu" class="w-4 h-4 text-indigo-400 shrink-0 mt-0.5"></i>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="font-semibold text-slate-200">${msg.author}</span>
+                <span class="text-[10px] text-slate-500">${msg.time}</span>
+              </div>
+              <p class="mt-0.5 text-slate-300 leading-relaxed">${msg.text}</p>
+            </div>
+          `;
+          msgContainer.appendChild(sysDiv);
+          return;
+        }
+
+        const isPM = msg.sender === 'pm';
+        const row = document.createElement('div');
+        row.className = 'flex items-start gap-3';
+        row.innerHTML = `
+          <div class="w-8 h-8 rounded-xl flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 ${
+            isPM
+              ? 'bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-sm'
+              : 'bg-slate-800 border border-slate-700 text-slate-200'
+          }">
+            ${isPM ? 'PM' : ticket.avatar}
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2 mb-1 flex-wrap">
+              <span class="text-xs font-bold text-slate-100">${msg.author}</span>
+              ${isPM ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">RocketShip PM</span>' : ''}
+              <span class="text-[10px] text-slate-500">${msg.time}</span>
+            </div>
+            <div class="text-xs sm:text-[13px] leading-relaxed whitespace-pre-line rounded-2xl px-3.5 py-2.5 border ${
+              isPM
+                ? 'bg-slate-900 border-slate-800 text-slate-200'
+                : 'bg-slate-900/50 border-slate-800/80 text-slate-200'
+            }">${escapeHtml(msg.text)}</div>
+          </div>
+        `;
+        msgContainer.appendChild(row);
+      });
+
+      msgContainer.scrollTop = msgContainer.scrollHeight;
+
+      // Render Simulated Customer Reply Chips
+      const simContainer = document.getElementById('customer-sim-buttons');
+      simContainer.innerHTML = '';
+
+      const chips = ticket.simulatedCustomerReplies && ticket.simulatedCustomerReplies.length > 0
+        ? ticket.simulatedCustomerReplies
+        : [
+            {
+              label: 'Simulate Customer: Here are the details',
+              text: 'Here are the workspace logs and exact steps: happens on production workspace `rs-prod-01` every time we trigger an incremental run.'
+            },
+            {
+              label: 'Simulate Customer: Fixed, thanks!',
+              text: 'Just tested that on our end and everything is working smoothly now! Thanks for the quick help—good to close.'
+            },
+            {
+              label: 'Simulate Customer: Still broken',
+              text: 'We tried that and are still hitting the exact same issue in production.'
+            }
+          ];
+
+      chips.forEach(chip => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.onclick = () => simulateCustomerMessage(chip.text);
+        b.className = 'text-[11px] font-medium px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition';
+        b.textContent = chip.label;
+        simContainer.appendChild(b);
+      });
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    // --- CLIENT-SIDE INTELLIGENT PM REPLY GENERATOR ---
+    function generateSmartPMReply() {
+      const ticket = getActiveTicket();
+      const lastCustomerMsg = [...ticket.messages].reverse().find(m => m.sender === 'customer');
+      const text = (lastCustomerMsg ? lastCustomerMsg.text : ticket.title).toLowerCase();
+      const firstName = ticket.customerName.split(' ')[0];
+
+      let draft = '';
+
+      // 1. Check if customer confirmed resolution
+      if (text.includes('fixed') || text.includes('succeeded') || text.includes('zero errors') || text.includes('good to close') || text.includes('working smoothly')) {
+        draft = `Awesome to hear it’s working cleanly now, ${firstName}! 🎉 Marking \`${ticket.id}\` as resolved and closed. Ping us anytime if anything else comes up!`;
+      }
+      // 2. Check if post-fix validation stage & user says still broken
+      else if (ticket.status === 'Awaiting User Validation' && (text.includes('still') || text.includes('broken') || text.includes('duplicating'))) {
+        draft = `Thanks for catching that edge case right away, ${firstName}! I’m reassigning \`${ticket.id}\` straight back to the Dev Team with your latest reproduction details so they can patch it ASAP.`;
+      }
+      // 3. Check if post-fix validation stage & awaiting reply
+      else if (ticket.status === 'Awaiting User Validation') {
+        draft = `Hey @${firstName}! Just checking back in—were you able to verify the fix on your end? Let us know if it looks good so we can close \`${ticket.id}\` out!`;
+      }
+      // 4. Check Knowledge Base match
+      else {
+        const matchedDoc = ROCKETSHIP_DOCS.find(doc =>
+          doc.keywords.some(kw => text.includes(kw))
+        );
+
+        if (matchedDoc && ticket.exchanges === 0) {
+          ticket.docCheck = `Matched: ${matchedDoc.title}`;
+          draft = matchedDoc.pmTemplate;
+        } else if (ticket.exchanges + 1 >= ticket.maxExchanges || text.includes('1,450') || text.includes('still throwing') || text.includes('escalate') || text.includes('logs')) {
+          draft = `Super clear context, ${firstName}—that’s everything engineering needs to reproduce this without extra back-and-forth. I’ve packaged up \`${ticket.id}\` and assigned it to the Dev Team now. I’ll ping you right here as soon as the fix lands!`;
+        } else {
+          draft = `Got it, ${firstName}—just so I don’t send engineering on a wild goose chase, could you share your workspace ID and whether this happens on every run or only specific tables?`;
+        }
+      }
+
+      document.getElementById('pm-reply-input').value = draft;
+      renderRightPanel();
+      showToast('Smart PM reply drafted');
+    }
+
+    // --- SEND PM MESSAGE & AUTO-UPDATE TICKET STATE ---
+    function sendPMMessage() {
+      const input = document.getElementById('pm-reply-input');
+      const content = input.value.trim();
+      if (!content) return;
+
+      const ticket = getActiveTicket();
+      const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+      ticket.messages.push({
+        sender: 'pm',
+        author: 'Alex (RocketShip PM)',
+        time: now,
+        text: content
+      });
+
+      ticket.exchanges = Math.min(ticket.maxExchanges, ticket.exchanges + 1);
+      const lower = content.toLowerCase();
+
+      // Smart state transitions based on PM reply content
+      if (lower.includes('resolved and closed') || lower.includes('marking') && lower.includes('closed')) {
+        ticket.status = 'Closed (Resolved)';
+        ticket.assignee = 'Closed (Validated)';
+        ticket.nextAction = 'Ticket validated by user and closed.';
+      } else if (lower.includes('reassigning') && lower.includes('back to the dev')) {
+        ticket.status = 'Assigned to Dev Team';
+        ticket.assignee = 'Core Engineering (Dev Team)';
+        ticket.priority = 'P1 - Urgent';
+        ticket.nextAction = 'Re-escalated after failed user validation; Dev investigating edge case.';
+      } else if (lower.includes('assigned it to the dev team') || lower.includes('escalat')) {
+        ticket.status = 'Assigned to Dev Team';
+        ticket.assignee = 'Core Engineering (Dev Team)';
+        ticket.nextAction = 'Assigned to Dev Team with qualified repro steps; awaiting patch.';
+      } else if (ticket.exchanges >= ticket.maxExchanges && ticket.status === 'Qualifying (User)') {
+        ticket.status = 'Assigned to Dev Team';
+        ticket.assignee = 'Core Engineering (Dev Team)';
+        ticket.nextAction = 'Reached 5-exchange qualification cap; escalated to Dev Team for analysis.';
+        ticket.messages.push({
+          sender: 'system',
+          author: 'RocketShip Triage Guardrail',
+          time: now,
+          text: `Reached max 5 qualification exchanges. ${ticket.id} automatically packaged and assigned to Dev Team.`
+        });
+      }
+
+      input.value = '';
+      renderAll();
+    }
+
+    // --- SIMULATE INCOMING CUSTOMER REPLY ---
+    function simulateCustomerMessage(text) {
+      const ticket = getActiveTicket();
+      const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+      ticket.messages.push({
+        sender: 'customer',
+        author: `${ticket.customerName} (${ticket.customerOrg})`,
+        time: now,
+        text: text
+      });
+
+      // Update repro context dynamically
+      ticket.reproSteps += `\n• Customer update: ${text}`;
+
+      // Auto-draft the next logical PM reply so user can inspect or send immediately
+      renderAll();
+      generateSmartPMReply();
+    }
+
+    // --- LIFECYCLE SIMULATION CONTROLS ---
+    function triggerLifecycleAction(action) {
+      const ticket = getActiveTicket();
+      const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const firstName = ticket.customerName.split(' ')[0];
+
+      if (action === 'assign_dev') {
+        ticket.status = 'Assigned to Dev Team';
+        ticket.assignee = 'Core Engineering (Dev Team)';
+        ticket.nextAction = 'Dev Team investigating root cause; PM will follow up with user once patched.';
+        ticket.messages.push({
+          sender: 'system',
+          author: 'RocketShip Workflow Bot',
+          time: now,
+          text: `PM Alex qualified ${ticket.id} (${ticket.exchanges}/${ticket.maxExchanges} exchanges) and assigned it to Core Engineering (Dev Team).`
+        });
+        showToast(`${ticket.id} assigned to Dev Team`);
+      }
+
+      if (action === 'dev_fix_done') {
+        ticket.status = 'Awaiting User Validation';
+        ticket.assignee = 'Alex (PM Validation)';
+        ticket.nextAction = 'Dev shipped fix; PM awaiting user confirmation (auto-close after 7 days if silent).';
+        ticket.messages.push({
+          sender: 'system',
+          author: 'RocketShip Workflow Bot',
+          time: now,
+          text: `Dev Team (@marcus-eng) deployed fix to production and reassigned ${ticket.id} back to Alex (PM) for customer validation.`
+        });
+        ticket.messages.push({
+          sender: 'pm',
+          author: 'Alex (RocketShip PM)',
+          time: now,
+          text: `Hey @${firstName}! Good news—engineering just deployed a fix for "${ticket.title}" to production. Could you verify on your end that everything is working smoothly so we can close this out?`
+        });
+        showToast('Dev fix simulated -> PM sent validation request');
+      }
+
+      if (action === 'send_reminder') {
+        ticket.status = 'Awaiting User Validation';
+        ticket.assignee = 'Alex (PM Validation)';
+        ticket.nextAction = 'Sent validation reminder to user; will close after 7 days if no response.';
+        ticket.messages.push({
+          sender: 'pm',
+          author: 'Alex (RocketShip PM)',
+          time: now,
+          text: `Hey @${firstName}, quick friendly bump! Let us know if the fix worked on your side—otherwise we’ll auto-close \`${ticket.id}\` after 7 days of inactivity.`
+        });
+        showToast('Validation reminder sent to customer');
+      }
+
+      if (action === 'timeout_7d') {
+        ticket.status = 'Closed (7-Day Timeout)';
+        ticket.assignee = 'Closed (Auto-Timeout)';
+        ticket.nextAction = 'Auto-closed after 7 days without customer response.';
+        ticket.messages.push({
+          sender: 'system',
+          author: 'RocketShip Auto-Triage',
+          time: `Day 7 (${now})`,
+          text: `7 days elapsed with no customer response. ${ticket.id} automatically closed per RocketShip SLA policy.`
+        });
+        showToast(`${ticket.id} auto-closed after 7 days`);
+      }
+
+      if (action === 'reassign_dev') {
+        ticket.status = 'Assigned to Dev Team';
+        ticket.assignee = 'Core Engineering (Dev Team)';
+        ticket.priority = 'P1 - Urgent';
+        ticket.nextAction = 'Fix failed user validation; reassigned back to Dev Team as P1.';
+        ticket.messages.push({
+          sender: 'pm',
+          author: 'Alex (RocketShip PM)',
+          time: now,
+          text: `Thanks for flagging that it’s still happening, @${firstName}—I’ve reassigned \`${ticket.id}\` straight back to the Dev Team with your feedback so they can address it immediately.`
+        });
+        ticket.messages.push({
+          sender: 'system',
+          author: 'RocketShip Workflow Bot',
+          time: now,
+          text: `${ticket.id} reassigned back to Core Engineering (Dev Team) after failed validation.`
+        });
+        showToast(`${ticket.id} reassigned back to Dev Team`);
+      }
+
+      if (action === 'close_resolved') {
+        ticket.status = 'Closed (Resolved)';
+        ticket.assignee = 'Closed (Validated)';
+        ticket.nextAction = 'Confirmed resolved and closed.';
+        ticket.messages.push({
+          sender: 'system',
+          author: 'RocketShip Workflow Bot',
+          time: now,
+          text: `${ticket.id} marked as Closed (Resolved).`
+        });
+        showToast(`${ticket.id} closed as resolved`);
+      }
+
+      renderAll();
+    }
+
+    // --- RENDER RIGHT PANEL (ASSIGNABLE TICKET OUTPUT) ---
+    function formatAssignableBlock(ticket) {
+      return [
+        `====================================================`,
+        `ROCKETSHIP ASSIGNABLE SUPPORT TICKET`,
+        `====================================================`,
+        `Ticket ID:      ${ticket.id}`,
+        `Assignee:       ${ticket.assignee}`,
+        `Priority:       ${ticket.priority}`,
+        `Status:         ${ticket.status}`,
+        `Customer / Org: ${ticket.customerName} (${ticket.customerRole} @ ${ticket.customerOrg})`,
+        `PM Exchanges:   ${ticket.exchanges} / ${ticket.maxExchanges} max`,
+        `----------------------------------------------------`,
+        `Summary:`,
+        `${ticket.title}`,
+        ``,
+        `Root Cause / Reproduction Steps:`,
+        `${ticket.reproSteps}`,
+        ``,
+        `Doc Check:`,
+        `${ticket.docCheck}`,
+        ``,
+        `Next Action:`,
+        `${ticket.nextAction}`,
+        `====================================================`
+      ].join('\n');
+    }
+
+    function renderRightPanel() {
+      const ticket = getActiveTicket();
+      document.getElementById('card-assignee').textContent = ticket.assignee;
+      document.getElementById('card-priority').textContent = ticket.priority;
+      document.getElementById('assignable-text-output').textContent = formatAssignableBlock(ticket);
+    }
+
+    function copyAssignableText() {
+      const text = document.getElementById('assignable-text-output').textContent;
+      navigator.clipboard.writeText(text).then(() => {
+        const label = document.getElementById('copy-btn-label');
+        label.textContent = 'Copied!';
+        showToast('Assignable ticket copied to clipboard');
+        setTimeout(() => {
+          label.textContent = 'Copy Assignable Text';
+        }, 2000);
+      });
+    }
+
+    // --- NEW TICKET MODAL HANDLERS ---
+    function openNewTicketModal() {
+      document.getElementById('new-ticket-modal').classList.remove('hidden');
+    }
+
+    function closeNewTicketModal() {
+      document.getElementById('new-ticket-modal').classList.add('hidden');
+    }
+
+    function submitNewTicket(e) {
+      e.preventDefault();
+      const name = document.getElementById('new-customer-name').value.trim();
+      const org = document.getElementById('new-customer-org').value.trim();
+      const priority = document.getElementById('new-ticket-priority').value;
+      const title = document.getElementById('new-ticket-title').value.trim();
+      const msg = document.getElementById('new-ticket-message').value.trim();
+
+      const newId = `RS-${Math.floor(1045 + Math.random() * 900)}`;
+      const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const initials = name.split(' ').map(p => p[0]).join('').toUpperCase().slice(0, 2) || 'CU';
+
+      // Auto-check docs on creation
+      const matchedDoc = ROCKETSHIP_DOCS.find(doc =>
+        doc.keywords.some(kw => (title + ' ' + msg).toLowerCase().includes(kw))
+      );
+
+      const newTicket = {
+        id: newId,
+        customerName: name,
+        customerRole: 'Data Engineer',
+        customerOrg: org,
+        avatar: initials,
+        title: title,
+        status: 'Qualifying (User)',
+        assignee: 'Alex (PM Triage)',
+        priority: priority,
+        exchanges: 0,
+        maxExchanges: 5,
+        docCheck: matchedDoc ? `Matched: ${matchedDoc.title}` : 'No direct doc match — requires PM qualification or Dev analysis',
+        summary: title,
+        reproSteps: `1. Initial user report: ${msg}`,
+        nextAction: matchedDoc ? 'Send matched doc solution to user.' : 'Ask 1-2 targeted clarifying questions (max 5 exchanges) or assign to Dev.',
+        simulatedCustomerReplies: [
+          {
+            label: 'Simulate Customer: Here are the details',
+            text: 'Happening on production workspace `prod-main` since this morning. Console returns HTTP 500 on `/api/v2/pipelines/sync`.'
+          },
+          {
+            label: 'Simulate Customer: Fixed, thanks!',
+            text: 'That solved it right away! Thanks for the fast help.'
+          }
+        ],
+        messages: [
+          {
+            sender: 'customer',
+            author: `${name} (${org})`,
+            time: now,
+            text: msg
+          }
+        ]
+      };
+
+      tickets.unshift(newTicket);
+      selectedTicketId = newId;
+      document.getElementById('new-ticket-title').value = '';
+      document.getElementById('new-ticket-message').value = '';
+      closeNewTicketModal();
+      renderAll();
+      generateSmartPMReply();
+      showToast(`Created ticket ${newId}`);
+    }
+
+    function resetDemo() {
+      tickets = getInitialTickets();
+      selectedTicketId = tickets[0].id;
+      document.getElementById('pm-reply-input').value = '';
+      renderAll();
+      showToast('Demo reset to initial scenarios');
+    }
+
+    function renderAll() {
+      renderQueue();
+      renderDocs();
+      renderSlackThread();
+      renderRightPanel();
+      lucide.createIcons();
+    }
+
+    // Boot application
+    renderAll();
+  </script>
+</body>
+</html>
